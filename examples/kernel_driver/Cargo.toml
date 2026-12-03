@@ -1,0 +1,20 @@
+# Builds a provider for a Windows kernel-mode driver. This is a separate workspace because
+# building it requires the Windows Driver Kit and LLVM.
+[package]
+name = "kernel_driver"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[package.metadata.wdk.driver-model]
+driver-type = "WDM"
+
+[dependencies]
+win_etw_macros = { path = "../../win_etw_macros" }
+win_etw_provider = { path = "../../win_etw_provider", default-features = false, features = ["windows_drivers"] }
+
+[build-dependencies]
+# wdk-sys locates the driver configuration above through the crate that depends on wdk-build.
+wdk-build = "0.6"
+
+[workspace]

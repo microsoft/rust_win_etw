@@ -31,6 +31,8 @@ pub(crate) fn try_box<T>(value: T) -> Option<alloc::boxed::Box<T>> {
     }
 }
 
+#[cfg(all(target_os = "windows", feature = "windows_drivers"))]
+mod driver_provider;
 mod guid;
 mod provider;
 
@@ -41,6 +43,14 @@ pub use guid::GUID;
 
 #[doc(inline)]
 pub use provider::*;
+
+// With `windows_drivers`, the activity ID functions use the kernel-mode routines instead of the
+// user-mode ones in `provider`.
+#[cfg(all(target_os = "windows", feature = "windows_drivers"))]
+#[doc(inline)]
+pub use driver_provider::{
+    get_current_thread_activity_id, new_activity_id, with_activity, EtwDriverProvider,
+};
 
 #[doc(hidden)]
 pub use types::*;

@@ -15,6 +15,7 @@ use win_support::*;
 /// Generates a new activity ID.
 ///
 /// This function is only implemented on Windows. On other platforms, it will always return `Err`.
+#[cfg(not(all(target_os = "windows", feature = "windows_drivers")))]
 pub fn new_activity_id() -> Result<GUID, Error> {
     #[cfg(target_os = "windows")]
     {
@@ -30,6 +31,7 @@ pub fn new_activity_id() -> Result<GUID, Error> {
 /// Gets the current activity ID.
 ///
 /// This function is only implemented on Windows. On other platforms, it will always return `Err`.
+#[cfg(not(all(target_os = "windows", feature = "windows_drivers")))]
 pub fn get_current_thread_activity_id() -> Result<GUID, Error> {
     #[cfg(target_os = "windows")]
     {
@@ -224,14 +226,20 @@ fn write_failed(_error: u32) {
 
 #[cfg(target_os = "windows")]
 mod win_support {
-    pub use windows_sys::Win32::Foundation::ERROR_SUCCESS;
     pub use windows_sys::Win32::System::Diagnostics::Etw::{
-        EventActivityIdControl, EventEnabled, EventProviderEnabled, EventRegister,
-        EventSetInformation, EventUnregister, EventWriteEx, ENABLECALLBACK_ENABLED_STATE,
-        EVENT_ACTIVITY_CTRL_CREATE_ID, EVENT_ACTIVITY_CTRL_CREATE_SET_ID,
-        EVENT_ACTIVITY_CTRL_GET_ID, EVENT_ACTIVITY_CTRL_SET_ID, EVENT_CONTROL_CODE_CAPTURE_STATE,
+        EventEnabled, EventProviderEnabled, EventRegister, EventSetInformation, EventUnregister,
+        EventWriteEx, ENABLECALLBACK_ENABLED_STATE, EVENT_CONTROL_CODE_CAPTURE_STATE,
         EVENT_CONTROL_CODE_DISABLE_PROVIDER, EVENT_CONTROL_CODE_ENABLE_PROVIDER,
         EVENT_DATA_DESCRIPTOR, EVENT_DESCRIPTOR, EVENT_FILTER_DESCRIPTOR,
+    };
+    #[cfg(not(feature = "windows_drivers"))]
+    pub use windows_sys::Win32::{
+        Foundation::ERROR_SUCCESS,
+        System::Diagnostics::Etw::{
+            EventActivityIdControl, EVENT_ACTIVITY_CTRL_CREATE_ID,
+            EVENT_ACTIVITY_CTRL_CREATE_SET_ID, EVENT_ACTIVITY_CTRL_GET_ID,
+            EVENT_ACTIVITY_CTRL_SET_ID,
+        },
     };
 
     use super::*;
@@ -310,6 +318,7 @@ mod win_support {
         }
     }
 
+    #[cfg(not(all(target_os = "windows", feature = "windows_drivers")))]
     pub fn new_activity_id() -> Result<GUID, Error> {
         unsafe {
             let mut guid: windows_sys::core::GUID = core::mem::zeroed();
@@ -454,6 +463,7 @@ pub struct EventDescriptor {
 /// thread (even if a panic occurs).
 ///
 /// See `[EventActivityIdControl](https://docs.microsoft.com/en-us/windows/win32/api/evntprov/nf-evntprov-eventactivityidcontrol)`.
+#[cfg(not(all(target_os = "windows", feature = "windows_drivers")))]
 #[inline(always)]
 pub fn with_activity<F: FnOnce() -> R, R>(f: F) -> R {
     #[cfg(target_os = "windows")]
@@ -489,10 +499,12 @@ pub fn with_activity<F: FnOnce() -> R, R>(f: F) -> R {
     }
 }
 
+#[cfg(not(all(target_os = "windows", feature = "windows_drivers")))]
 struct RestoreActivityHolder {
     previous_activity_id: Option<GUID>,
 }
 
+#[cfg(not(all(target_os = "windows", feature = "windows_drivers")))]
 impl Drop for RestoreActivityHolder {
     fn drop(&mut self) {
         #[cfg(target_os = "windows")]
