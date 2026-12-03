@@ -8,6 +8,29 @@
 
 extern crate alloc;
 
+/// Moves `value` into a new heap allocation, returning `None` instead of
+/// aborting if the allocation fails.
+///
+/// This is `Box::try_new` without the unstable `allocator_api`. It avoids
+/// `Box::new` so that it stays available when `alloc` is built with
+/// `no_global_oom_handling`.
+pub(crate) fn try_box<T>(value: T) -> Option<alloc::boxed::Box<T>> {
+    let layout = core::alloc::Layout::new::<T>();
+    let ptr = if layout.size() == 0 {
+        core::ptr::NonNull::<T>::dangling()
+    } else {
+        // SAFETY: `layout` has a non-zero size.
+        core::ptr::NonNull::new(unsafe { alloc::alloc::alloc(layout) }.cast::<T>())?
+    };
+    // SAFETY: `ptr` is valid for writes of `T` and was allocated by the global
+    // allocator with `T`'s layout (or is dangling for a zero-sized `T`), which is
+    // what `Box::from_raw` requires.
+    unsafe {
+        ptr.as_ptr().write(value);
+        Some(alloc::boxed::Box::from_raw(ptr.as_ptr()))
+    }
+}
+
 mod guid;
 mod provider;
 
@@ -42,6 +65,9 @@ pub enum Error {
     /// A Windows (Win32) error code.
     #[cfg(target_os = "windows")]
     WindowsError(u32),
+
+    /// A memory allocation failed.
+    AllocError,
 
     /// The operation is not supported on this platform.
     ///

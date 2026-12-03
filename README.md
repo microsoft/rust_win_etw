@@ -129,6 +129,14 @@ Only a limited set of field types are supported.
   type aliases or fully-qualified paths (such as `std::time::SystemTime`) _will not work_.
 * `SockAddr`, `SockAddrV4`, and `SockAddrV6` are supported. They must be declared exactly as
   shown, not using fully-qualified names or type aliases.
+* `&OsStr` is supported when the `alloc` feature of `win_etw_provider` is enabled (it is enabled
+  by default), because the generated code converts the string to a heap-allocated UTF-16 string.
+
+## Building without global OOM handling
+
+`win_etw_provider` reports allocation failure as `Error::AllocError` instead of aborting. With
+`default-features = false` (dropping the `alloc` feature), it makes no infallible allocations, so
+it can be used from code built with `--cfg no_global_oom_handling`, such as Windows kernel drivers.
 
 ## How to capture and view events
 
