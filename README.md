@@ -129,6 +129,14 @@ Only a limited set of field types are supported.
   type aliases or fully-qualified paths (such as `std::time::SystemTime`) _will not work_.
 * `SockAddr`, `SockAddrV4`, and `SockAddrV6` are supported. They must be declared exactly as
   shown, not using fully-qualified names or type aliases.
+* `&OsStr` is supported when the `alloc` feature of `win_etw_provider` is enabled (it is enabled
+  by default), because the generated code converts the string to a heap-allocated UTF-16 string.
+
+## Building without global OOM handling
+
+`win_etw_provider` reports allocation failure as `Error::AllocError` instead of aborting. With
+`default-features = false` (dropping the `alloc` feature), it makes no infallible allocations, so
+it can be used from code built with `--cfg no_global_oom_handling`, such as Windows kernel drivers.
 
 ## How to capture and view events
 
@@ -155,6 +163,25 @@ These tools can also be used to capture ETW events:
 * [Tracelog](https://docs.microsoft.com/en-us/windows-hardware/drivers/devtest/tracelog)
 
 There are other tools, such as the Windows Performance Recorder, which can capture ETW events.
+
+## Kernel-mode drivers
+
+`#[trace_logging_provider]` can also be used in Windows kernel-mode drivers written with
+[windows-drivers-rs](https://github.com/microsoft/windows-drivers-rs). Enable the
+`windows_drivers` feature of `win_etw_provider`; the generated provider then registers with the
+kernel-mode ETW routines (`EtwRegister`, `EtwWriteEx`, ...) instead of the user-mode ones.
+Building this feature requires the Windows Driver Kit and LLVM; see the
+[windows-drivers-rs build requirements](https://github.com/microsoft/windows-drivers-rs#build-requirements).
+
+```toml
+[dependencies]
+win_etw_macros = "0.1.*"
+win_etw_provider = { version = "0.1.*", default-features = false, features = ["windows_drivers"] }
+```
+
+With `default-features = false`, `&OsStr` fields are unavailable and `win_etw_provider` makes no
+infallible heap allocations (see [Building without global OOM handling](#building-without-global-oom-handling)).
+[examples/kernel_driver](examples/kernel_driver) shows a provider declared for a driver.
 
 ## Ideas for improvement
 

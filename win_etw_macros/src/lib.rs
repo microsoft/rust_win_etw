@@ -182,6 +182,21 @@
 //!
 //! There are other tools, such as the Windows Performance Recorder, which can capture ETW events.
 //!
+//! # Kernel-mode drivers
+//!
+//! Enable the `windows_drivers` feature of `win_etw_provider` to use `#[trace_logging_provider]`
+//! in a Windows kernel-mode driver built with
+//! [windows-drivers-rs](https://github.com/microsoft/windows-drivers-rs). The generated
+//! provider then registers with the kernel-mode ETW routines (`EtwRegister`, `EtwWriteEx`, ...)
+//! instead of the user-mode ones. Disabling the default features also avoids infallible heap
+//! allocations, for drivers built with `--cfg no_global_oom_handling`:
+//!
+//! ```text
+//! [dependencies]
+//! win_etw_macros = "0.1.*"
+//! win_etw_provider = { version = "0.1.*", default-features = false, features = ["windows_drivers"] }
+//! ```
+//!
 //! # References
 //! * [Event Tracing for Windows (ETW) Simplified](https://support.microsoft.com/en-us/help/2593157/event-tracing-for-windows-etw-simplified)
 //! * [TraceLogging for Event Tracing for Windows (ETW)](https://docs.microsoft.com/en-us/windows/win32/tracelogging/trace-logging-portal)
@@ -599,7 +614,7 @@ fn trace_logging_events_core(attr: TokenStream, item_tokens: TokenStream) -> Tok
     output.extend(quote! {
         #( #provider_doc_attrs )*
         #vis struct #provider_ident {
-            provider: ::core::option::Option<::win_etw_provider::EtwProvider>,
+            provider: ::core::option::Option<::win_etw_provider::types::DefaultEtwProvider>,
         }
 
         impl #provider_ident {
@@ -614,7 +629,7 @@ fn trace_logging_events_core(attr: TokenStream, item_tokens: TokenStream) -> Tok
             /// event consumers, etc. Applications should only create event sources during process
             /// initialization, and should always reuse them, never re-creating them.
             pub fn new() -> Self {
-                let provider = match ::win_etw_provider::EtwProvider::new(&Self::PROVIDER_GUID) {
+                let provider = match ::win_etw_provider::types::DefaultEtwProvider::new(&Self::PROVIDER_GUID) {
                     Ok(mut provider) => {
                         #[cfg(target_os = "windows")]
                         {
@@ -640,7 +655,7 @@ fn trace_logging_events_core(attr: TokenStream, item_tokens: TokenStream) -> Tok
             /// initialization, and should always reuse them, never re-creating them.
             pub fn new_err() -> ::core::result::Result<Self, ::win_etw_provider::Error> {
                 Ok(Self {
-                    provider: Some(::win_etw_provider::EtwProvider::new(&Self::PROVIDER_GUID)?),
+                    provider: Some(::win_etw_provider::types::DefaultEtwProvider::new(&Self::PROVIDER_GUID)?),
                 })
             }
 
