@@ -3,7 +3,9 @@
 //! should use these types.
 #![doc(hidden)]
 
-pub use widestring::{U16CStr, U16CString};
+pub use widestring::U16CStr;
+#[cfg(feature = "alloc")]
+pub use widestring::U16CString;
 
 use crate::EventDataDescriptor;
 use zerocopy::{FromBytes, Immutable, IntoBytes};

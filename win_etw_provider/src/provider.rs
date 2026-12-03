@@ -331,9 +331,12 @@ impl EtwProvider {
         #[cfg(target_os = "windows")]
         {
             unsafe {
-                let mut stable = Box::pin(StableProviderData {
-                    max_level: AtomicU8::new(0),
-                });
+                let mut stable = Box::into_pin(
+                    crate::try_box(StableProviderData {
+                        max_level: AtomicU8::new(0),
+                    })
+                    .ok_or(Error::AllocError)?,
+                );
                 let mut handle: REGHANDLE = 0;
                 let stable_ptr: &mut StableProviderData = &mut stable;
                 let error = EventRegister(
