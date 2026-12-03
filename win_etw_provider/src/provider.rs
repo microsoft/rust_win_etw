@@ -195,17 +195,8 @@ impl Provider for EtwProvider {
     fn is_event_enabled(&self, event_descriptor: &EventDescriptor) -> bool {
         #[cfg(target_os = "windows")]
         {
-            if false {
-                unsafe {
-                    EventEnabled(
-                        self.handle,
-                        event_descriptor as *const _ as *const EVENT_DESCRIPTOR,
-                    )
-                }
-            } else {
-                let max_level = self.stable.as_ref().max_level.load(SeqCst);
-                event_descriptor.level.0 <= max_level
-            }
+            let max_level = self.stable.as_ref().max_level.load(SeqCst);
+            event_descriptor.level.0 <= max_level
         }
         #[cfg(not(target_os = "windows"))]
         {
@@ -226,12 +217,12 @@ fn write_failed(_error: u32) {
 mod win_support {
     pub use windows_sys::Win32::Foundation::ERROR_SUCCESS;
     pub use windows_sys::Win32::System::Diagnostics::Etw::{
-        EventActivityIdControl, EventEnabled, EventProviderEnabled, EventRegister,
-        EventSetInformation, EventUnregister, EventWriteEx, ENABLECALLBACK_ENABLED_STATE,
-        EVENT_ACTIVITY_CTRL_CREATE_ID, EVENT_ACTIVITY_CTRL_CREATE_SET_ID,
-        EVENT_ACTIVITY_CTRL_GET_ID, EVENT_ACTIVITY_CTRL_SET_ID, EVENT_CONTROL_CODE_CAPTURE_STATE,
-        EVENT_CONTROL_CODE_DISABLE_PROVIDER, EVENT_CONTROL_CODE_ENABLE_PROVIDER,
-        EVENT_DATA_DESCRIPTOR, EVENT_DESCRIPTOR, EVENT_FILTER_DESCRIPTOR,
+        EventActivityIdControl, EventProviderEnabled, EventRegister, EventSetInformation,
+        EventUnregister, EventWriteEx, ENABLECALLBACK_ENABLED_STATE, EVENT_ACTIVITY_CTRL_CREATE_ID,
+        EVENT_ACTIVITY_CTRL_CREATE_SET_ID, EVENT_ACTIVITY_CTRL_GET_ID, EVENT_ACTIVITY_CTRL_SET_ID,
+        EVENT_CONTROL_CODE_CAPTURE_STATE, EVENT_CONTROL_CODE_DISABLE_PROVIDER,
+        EVENT_CONTROL_CODE_ENABLE_PROVIDER, EVENT_DATA_DESCRIPTOR, EVENT_DESCRIPTOR,
+        EVENT_FILTER_DESCRIPTOR,
     };
 
     use super::*;
